@@ -4,7 +4,10 @@ A fully offline Android app that follows your bus ride across HCMC lines: pick a
 line and a destination stop, and a foreground service tracks your GPS position,
 counts stops to go, fires a heads-up alert 2–3 stops before your stop, and
 announces arrival. On Android 16 the ongoing trip notification is promoted to a
-**Live Update** (status-bar chip + lock-screen progress).
+**Live Update** (status-bar chip + lock-screen progress). Favorites and recents
+shortcuts, a searchable destination picker, wrong-direction detection with
+one-tap recovery, opt-in voice and haptic alerts, per-app language, and an
+offline data import round it out — still with zero network access.
 
 ## No INTERNET permission — on purpose
 
@@ -14,6 +17,9 @@ The manifest deliberately declares **no `android.permission.INTERNET`**:
   `tools/fetch_ebms.py` from the official city bus API (apicms.ebms.vn).
 - Location comes from the on-device GPS.
 - Notifications are all local.
+- Even refreshing data is offline: the settings sheet's import picks a file via
+  SAF (capped at 20 MB, validated before it touches disk) — see *Data freshness
+  & import*.
 
 To refresh data: `python tools/fetch_ebms.py` (from the repo root), then rebuild.
 The stops-in-bounds dump is cached in `tools/cache/allstops.json` (gitignored).
@@ -30,6 +36,11 @@ road; the app falls back to simple reversal when `reverse` is absent).
 | `POST_NOTIFICATIONS` | Requested at runtime via `registerForActivityResult`; denial shows a warning toast (tracking still works, alerts just won't appear). |
 | `POST_PROMOTED_NOTIFICATIONS` | Normal (install-time) permission — required for Android 16 Live Updates. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | The tracking service. |
+| `VIBRATE` | Opt-in haptic alert pulses during tracking. |
+
+The manifest also declares a `<queries>` entry for `android.intent.action.TTS_SERVICE`
+(API 30+ engine visibility for the opt-in voice alerts — not a runtime permission)
+and `android:localeConfig` for per-app language (API 33+).
 
 ## Tracking algorithm
 
@@ -42,6 +53,11 @@ road; the app falls back to simple reversal when `reverse` is absent).
     itself — HCMC inter-stop spacing has a 374 m median, so a mid-gap position at
     the destination index is never counted as arrival;
   - handles loop routes and stops at index 0 correctly (no blind arrival).
+- `WrongDirectionDetector` — latches when the chosen direction's index stalls
+  while the opposite index advances ≥2 stops spread ≥350 m apart; a warning row
+  offers a one-tap direction flip that remaps the destination geometrically
+  (`DirectionMapper`, because direction lists have asymmetric lengths), plus a
+  heads-up deep-link notification.
 - Alerts fire once, when remaining stops first drops to the chosen threshold
   (2 or 3, persisted in DataStore).
 
@@ -69,34 +85,78 @@ notification also carries a **Stop** action that works without the UI.
   else is cleared. The UI disables controls while a trip is active and shows a
   resume banner on the home screen.
 
+## Trip shortcuts & destination picker
+
+- `SavedTrip` records persist in DataStore through a percent-escaped line codec
+  (`SavedTripCodec`): favorites capped at 20, recents at 5; malformed lines are
+  skipped instead of fatal.
+- Home surfaces them as shortcut chips; the Journey top bar toggles favorites.
+- The destination picker is a `ModalBottomSheet` with diacritic-insensitive
+  search (`TextNormalize`), preserving the line's original stop numbering —
+  index 0 stays reserved as the boarding stop.
+
+## Data freshness & import
+
+- The settings sheet shows the active dataset's source (bundled or custom),
+  generation date, and line count.
+- Import opens a file via SAF: hard-capped at 20 MB, validated
+  (`BusDatasetValidator`) **before** touching disk, then written atomically
+  (`.tmp` rename) to `files/custom_bus_lines.json`; a dataset-version bump
+  reloads the UI. A corrupted custom file silently falls back to the bundled
+  asset.
+- "Reset to bundled" deletes the custom file and reloads the APK asset. The
+  whole path is offline — no network involved.
+
+## Voice, haptics & language
+
+- Opt-in TTS announcements: the engine speaks only when the app locale's
+  language is actually installed, and auto-shuts down after 15 s idle so it
+  never outlives the tracking service.
+- Opt-in haptic pulses: `VibratorManager` on API 31+, legacy `Vibrator` on
+  26–30.
+- Per-app language (API 33+): System / English / Tiếng Việt chips via
+  `LocaleManager` + `localeConfig`; older versions follow the system locale,
+  and notification channels are recreated on switch.
+- The Journey mini-map is a pure geometric projection (`RouteProjection`) —
+  no tiles, no network.
+
 ## Build & run
 
 ```bash
 ./gradlew :app:assembleDebug          # debug APK
 ./gradlew :app:assembleRelease        # minified + resource-shrunk release
-./gradlew :app:testDebugUnitTest      # unit tests (TrackingEngine, TripProgress)
+./gradlew :app:testDebugUnitTest      # unit tests — domain, codec, validator (9 classes)
 ```
 
 - compileSdk/targetSdk 36, minSdk 26, JVM 17, AGP 8.13.x (official API 36 support).
-- Release builds use `isMinifyEnabled` + `isShrinkResources`.
+- Release builds use `isMinifyEnabled` + `isShrinkResources`, run lint-vital,
+  and their manifest is audited to confirm zero INTERNET and only the expected
+  permissions.
 - Compose Material 3 with `material-icons-core` only (no extended icons); the
   launcher icon is a proper adaptive icon.
 
 ## Localization
 
 All UI strings live in `res/values/strings.xml` (English) and
-`res/values-vi/strings.xml` (Vietnamese), including diacritic-insensitive line
-search ("ben thanh" matches "Bến Thành").
+`res/values-vi/strings.xml` (Vietnamese) — identical key sets. Search folds
+diacritics with `TextNormalize` (NFD tone-mark stripping plus explicit
+đ/ơ/ư mapping), so "ben thanh" matches "Bến Thành" and "Đường 1" folds to
+"duong 1". On API 33+ the user can pick System / English / Tiếng Việt per app
+(`localeConfig` + `LocaleManager`); older versions follow the system locale.
 
 ## Project layout
 
 ```
 app/src/main/java/vn/hcmc/bustracker/
-  data/            BusDataRepository (bundled JSON), UserPrefsRepository, models
-  domain/          TrackingEngine, TripProgress (pure, tested)
+  data/            BusDataRepository (bundled JSON + SAF import),
+                   UserPrefsRepository, SavedTripCodec, models (BusLine, SavedTrip)
+  domain/          TrackingEngine, TripProgress, WrongDirectionDetector,
+                   DirectionMapper, RouteProjection, TextNormalize,
+                   BusDatasetValidator (all pure, unit-tested)
   location/        LocationProvider (FUSED/GPS+NETWORK, throttled, Looper-explicit)
-  notification/    BusNotifier (channels, Live Updates, alerts)
+  notification/    BusNotifier (channels, Live Updates, alerts), HapticAlert,
+                   VoiceAnnouncer (opt-in TTS)
   tracking/        TrackingService, TrackingState(+Holder)
-  ui/              Compose screens + ViewModels (Hilt)
+  ui/              Compose screens + ViewModels (Hilt), RouteMiniMap, navigation
 tools/fetch_ebms.py   regenerates assets/bus_lines.json
 ```
