@@ -1,0 +1,5 @@
+<resources>
+    <!-- Compose draws all colors itself; the dark variant only removes the
+         system action bar. Prevents a bright white flash before Compose draws. -->
+    <style name="Theme.HcmcBus" parent="android:Theme.Material.NoActionBar" />
+</resources>

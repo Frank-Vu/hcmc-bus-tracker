@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HCMC Bus Tracker</string>
+
+    <!-- Home -->
+    <string name="search_lines">Tìm tuyến xe…</string>
+    <string name="offline_note">Toàn bộ dữ liệu tuyến được đóng gói offline trong ứng dụng — không cần internet. Dữ liệu: mạng xe buýt TP.HCM qua apicms.ebms.vn.</string>
+    <string name="no_lines_match">Không tìm thấy tuyến nào khớp “%1$s”.</string>
+    <string name="no_lines">Không có tuyến xe nào.</string>
+    <string name="load_error">Không tải được dữ liệu tuyến xe.</string>
+    <string name="retry">Thử lại</string>
+    <string name="trip_in_progress">Đang theo dõi chuyến đi</string>
+    <string name="trip_arrived">Đã đến nơi</string>
+    <string name="arrived_at">Đã đến %1$s</string>
+    <string name="stops_to_go">Còn %1$d điểm dừng</string>
+    <string name="one_stop_to_go">Còn 1 điểm dừng</string>
+    <string name="stops_count">%1$d điểm dừng</string>
+
+    <!-- Journey -->
+    <string name="line_not_found">Không tìm thấy tuyến xe.</string>
+    <string name="back">Quay lại</string>
+    <string name="direction_from">Từ %1$s</string>
+    <string name="alert_2_stops">Báo trước 2 điểm</string>
+    <string name="alert_3_stops">Báo trước 3 điểm</string>
+    <string name="destination_stop">Điểm đến</string>
+    <string name="tracking_live">Đang theo dõi</string>
+    <string name="waiting_gps">Đang chờ tín hiệu GPS đầu tiên…</string>
+    <string name="nearest_stop">gần nhất: %1$s</string>
+    <string name="start_tracking">Bắt đầu theo dõi</string>
+    <string name="tracking_ongoing">Đang theo dõi…</string>
+    <string name="stop_tracking">Dừng theo dõi</string>
+    <string name="stops_header">Các điểm dừng</string>
+    <string name="destination">Điểm đến</string>
+    <string name="other_trip_active">Đang có chuyến theo dõi trên tuyến %1$s — bắt đầu chuyến này sẽ dừng chuyến đó.</string>
+    <string name="location_needed">Cần có quyền vị trí để theo dõi chuyến đi.</string>
+
+    <!-- MainActivity -->
+    <string name="notifications_denied">Thông báo đang bị tắt — cảnh báo theo dõi sẽ không hiện lên.</string>
+
+    <!-- Notifications -->
+    <string name="channel_progress_name">Tiến trình chuyến đi</string>
+    <string name="channel_progress_description">Tiến trình theo dõi chuyến đi đang diễn ra</string>
+    <string name="channel_alerts_name">Cảnh báo điểm dừng</string>
+    <string name="channel_alerts_description">Cảnh báo trước điểm dừng và khi đến nơi</string>
+    <string name="notif_starting">Bắt đầu chuyến đi…</string>
+    <string name="notif_arriving_at">Sắp đến %1$s</string>
+    <string name="approaching_stop">Đang đến gần %1$s</string>
+    <string name="chip_arriving">Đang đến</string>
+    <string name="chip_passed">Đã qua</string>
+    <string name="chip_lt_one_stop">&lt; 1 điểm</string>
+    <string name="chip_one_stop">1 điểm</string>
+    <string name="chip_stops">%1$d điểm</string>
+    <string name="notif_alert_body">Chuẩn bị — sắp đến %1$s (tuyến %2$s)</string>
+    <string name="notif_arrived_title">Đã đến nơi</string>
+    <string name="notif_arrived_body">Bạn đang ở %1$s — xuống xe thôi!</string>
+    <string name="notif_error_title">Không thể bắt đầu theo dõi</string>
+    <string name="action_stop">Dừng</string>
+    <string name="action_location_settings">Cài đặt vị trí</string>
+
+    <!-- Service errors -->
+    <string name="error_missing_trip_data">Thiếu dữ liệu chuyến đi — hãy bắt đầu lại từ màn hình tuyến.</string>
+    <string name="error_permission_revoked">Quyền vị trí đã bị thu hồi — không thể tiếp tục theo dõi.</string>
+    <string name="error_no_permission">Quyền vị trí chưa được cấp — không thể bắt đầu theo dõi.</string>
+    <string name="error_line_not_found">Không tìm thấy tuyến %1$s trong dữ liệu.</string>
+    <string name="error_dest_out_of_range">Điểm đến nằm ngoài phạm vi tuyến này.</string>
+    <string name="error_location_failed">Luồng vị trí bị lỗi — không thể tiếp tục theo dõi.</string>
+    <string name="error_location_disabled">Dịch vụ vị trí đang tắt — hãy bật GPS để theo dõi chuyến đi.</string>
+
+    <!-- Journey extras -->
+    <string name="past_destination">Có vẻ bạn đã đi qua điểm đến.</string>
+    <string name="dismiss">Bỏ qua</string>
+    <string name="boarding_stop">Điểm lên xe</string>
+    <string name="direction_via">Qua %1$s</string>
+    <string name="direction_outbound">Lượt đi</string>
+    <string name="direction_reverse">Lượt về</string>
+</resources>

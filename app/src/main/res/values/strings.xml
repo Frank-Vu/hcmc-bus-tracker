@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HCMC Bus Tracker</string>
+
+    <!-- Home -->
+    <string name="search_lines">Search lines</string>
+    <string name="offline_note">All line data is bundled offline in the app — no internet needed. Bus data: TP.HCM network via apicms.ebms.vn.</string>
+    <string name="no_lines_match">No lines match “%1$s”.</string>
+    <string name="no_lines">No bus lines available.</string>
+    <string name="load_error">Couldn’t load the bundled bus data.</string>
+    <string name="retry">Retry</string>
+    <string name="trip_in_progress">Trip in progress</string>
+    <string name="trip_arrived">Arrived</string>
+    <string name="arrived_at">Arrived at %1$s</string>
+    <string name="stops_to_go">%1$d stops to go</string>
+    <string name="one_stop_to_go">1 stop to go</string>
+    <string name="stops_count">%1$d stops</string>
+
+    <!-- Journey -->
+    <string name="line_not_found">Bus line not found.</string>
+    <string name="back">Back</string>
+    <string name="direction_from">From %1$s</string>
+    <string name="alert_2_stops">Alert 2 stops before</string>
+    <string name="alert_3_stops">Alert 3 stops before</string>
+    <string name="destination_stop">Destination stop</string>
+    <string name="tracking_live">Tracking live</string>
+    <string name="waiting_gps">Waiting for first GPS fix…</string>
+    <string name="nearest_stop">nearest: %1$s</string>
+    <string name="start_tracking">Start live tracking</string>
+    <string name="tracking_ongoing">Tracking…</string>
+    <string name="stop_tracking">Stop tracking</string>
+    <string name="stops_header">Stops</string>
+    <string name="destination">Destination</string>
+    <string name="other_trip_active">Another trip is active on line %1$s — starting this trip will stop it.</string>
+    <string name="location_needed">Location permission is required to track your trip.</string>
+
+    <!-- MainActivity -->
+    <string name="notifications_denied">Notifications are off — tracking alerts won’t appear.</string>
+
+    <!-- Notifications -->
+    <string name="channel_progress_name">Trip progress</string>
+    <string name="channel_progress_description">Ongoing progress of your bus trip</string>
+    <string name="channel_alerts_name">Stop alerts</string>
+    <string name="channel_alerts_description">Alerts shortly before your stop and on arrival</string>
+    <string name="notif_starting">Starting trip…</string>
+    <string name="notif_arriving_at">Arriving at %1$s</string>
+    <string name="approaching_stop">Approaching %1$s</string>
+    <string name="chip_arriving">Arriving</string>
+    <string name="chip_passed">Passed</string>
+    <string name="chip_lt_one_stop">&lt; 1 stop</string>
+    <string name="chip_one_stop">1 stop</string>
+    <string name="chip_stops">%1$d stops</string>
+    <string name="notif_alert_body">Get ready — you’re approaching %1$s (line %2$s)</string>
+    <string name="notif_arrived_title">You’ve arrived</string>
+    <string name="notif_arrived_body">You’re at %1$s — time to hop off!</string>
+    <string name="notif_error_title">Tracking could not start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_location_settings">Location settings</string>
+
+    <!-- Service errors -->
+    <string name="error_missing_trip_data">Trip data is missing — restart the trip from the line screen.</string>
+    <string name="error_permission_revoked">Location permission was revoked — tracking cannot continue.</string>
+    <string name="error_no_permission">Location permission was not granted — tracking cannot start.</string>
+    <string name="error_line_not_found">Line %1$s was not found in the bundled data.</string>
+    <string name="error_dest_out_of_range">Destination stop is out of range for this line.</string>
+    <string name="error_location_failed">The location stream failed — tracking could not continue.</string>
+    <string name="error_location_disabled">Location services are off — enable GPS to track the trip.</string>
+
+    <!-- Journey extras -->
+    <string name="past_destination">You appear to have passed your destination stop.</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="boarding_stop">Boarding stop</string>
+    <string name="direction_via">Via %1$s</string>
+    <string name="direction_outbound">Outbound</string>
+    <string name="direction_reverse">Reverse</string>
+</resources>
