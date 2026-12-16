@@ -25,4 +25,6 @@ data class TrackingState(
     val arrived: Boolean,
     /** True when the trip physically passed the destination index without arrival. */
     val pastDestination: Boolean = false,
+    /** True when relative-progression analysis says the rider goes the wrong way. */
+    val wrongDirection: Boolean = false,
 )

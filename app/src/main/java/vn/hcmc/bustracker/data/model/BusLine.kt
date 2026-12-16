@@ -11,6 +11,12 @@ data class BusStop(
 
 enum class Direction { FORWARD, REVERSE }
 
+/** The opposing direction of travel on the same line. */
+fun Direction.opposite(): Direction = when (this) {
+    Direction.FORWARD -> Direction.REVERSE
+    Direction.REVERSE -> Direction.FORWARD
+}
+
 /**
  * A bus line: ordered stop lists per direction.
  *

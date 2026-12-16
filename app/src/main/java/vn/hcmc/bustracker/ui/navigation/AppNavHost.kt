@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import vn.hcmc.bustracker.data.model.Direction
 import vn.hcmc.bustracker.ui.home.HomeScreen
 import vn.hcmc.bustracker.ui.journey.JourneyScreen
 
@@ -27,14 +28,26 @@ fun AppNavHost(deepLink: State<Pair<Int, String?>>? = null) {
     }
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {
-            HomeScreen(onLineClick = { lineId ->
-                // android.net.Uri.encode matches Navigation Compose's Uri.decode.
-                navController.navigate("journey/${Uri.encode(lineId)}")
-            })
+            HomeScreen(
+                onLineClick = { lineId ->
+                    // android.net.Uri.encode matches Navigation Compose's Uri.decode.
+                    navController.navigate("journey/${Uri.encode(lineId)}")
+                },
+                onTripClick = { trip ->
+                    // Favorites/recents restore direction + destination directly.
+                    navController.navigate(
+                        "journey/${Uri.encode(trip.lineId)}?reverse=${trip.direction == Direction.REVERSE}&destIndex=${trip.destIndex}"
+                    )
+                },
+            )
         }
         composable(
-            route = "journey/{lineId}",
-            arguments = listOf(navArgument("lineId") { type = NavType.StringType }),
+            route = "journey/{lineId}?reverse={reverse}&destIndex={destIndex}",
+            arguments = listOf(
+                navArgument("lineId") { type = NavType.StringType },
+                navArgument("reverse") { type = NavType.BoolType; defaultValue = false },
+                navArgument("destIndex") { type = NavType.IntType; defaultValue = -1 },
+            ),
         ) {
             JourneyScreen(onBack = { navController.popBackStack() })
         }

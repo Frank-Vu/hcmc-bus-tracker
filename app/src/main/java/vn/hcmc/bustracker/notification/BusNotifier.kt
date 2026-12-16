@@ -151,6 +151,19 @@ class BusNotifier @Inject constructor(
         nm.notify(ALERT_ARRIVAL, notification)
     }
 
+    /** One-time heads-up: relative-progression analysis says the rider goes the wrong way. */
+    fun wrongDirection(lineId: String, lineName: String) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
+            .setSmallIcon(R.drawable.ic_bus)
+            .setContentTitle(context.getString(R.string.notif_wrong_direction_title))
+            .setContentText(context.getString(R.string.notif_wrong_direction_body, lineName))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openAppIntent(lineId))
+            .setAutoCancel(true)
+            .build()
+        nm.notify(ALERT_WRONG_DIRECTION, notification)
+    }
+
     /** Terminal failure (missing permission, bad intent, location error). */
     fun fail(@StringRes messageRes: Int, openLocationSettings: Boolean = false, vararg formatArgs: Any?) {
         val builder = NotificationCompat.Builder(context, CHANNEL_ALERTS)
@@ -228,6 +241,7 @@ class BusNotifier @Inject constructor(
         const val PROGRESS_NOTIFICATION_ID = 42
 
         private const val ALERT_BASE = 100 // id = ALERT_BASE + remainingStops
+        private const val ALERT_WRONG_DIRECTION = 997
         private const val ALERT_ARRIVAL = 999
         private const val ALERT_ERROR = 998
         private const val TRAVELLED_COLOR = 0xFF2E7D32.toInt()

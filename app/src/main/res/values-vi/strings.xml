@@ -73,4 +73,50 @@
     <string name="direction_via">Qua %1$s</string>
     <string name="direction_outbound">Lượt đi</string>
     <string name="direction_reverse">Lượt về</string>
+
+    <!-- Favorites & recents -->
+    <string name="favorites_header">Yêu thích</string>
+    <string name="recents_header">Chuyến gần đây</string>
+    <string name="add_favorite">Thêm vào yêu thích</string>
+    <string name="remove_favorite">Xóa khỏi yêu thích</string>
+
+    <!-- Destination picker -->
+    <string name="search_stops">Tìm điểm dừng</string>
+    <string name="clear_search">Xóa tìm kiếm</string>
+    <string name="no_stops_match">Không có điểm dừng khớp “%1$s”.</string>
+
+    <!-- Wrong direction -->
+    <string name="wrong_direction_warning">Có vẻ bạn đang đi sai hướng.</string>
+    <string name="switch_direction">Đổi hướng</string>
+    <string name="notif_wrong_direction_title">Sai hướng?</string>
+    <string name="notif_wrong_direction_body">Có vẻ bạn đang đi ngược với tuyến %1$s — hãy kiểm tra lại hướng.</string>
+
+    <!-- Settings -->
+    <string name="settings">Cài đặt</string>
+    <string name="bus_data_section">Dữ liệu tuyến xe</string>
+    <string name="source_label">Nguồn</string>
+    <string name="source_bundled">Đóng gói sẵn</string>
+    <string name="source_custom">Tùy chỉnh</string>
+    <string name="generated_label">Ngày dữ liệu</string>
+    <string name="lines_count">%1$d tuyến</string>
+    <string name="import_bus_data">Nhập từ tệp</string>
+    <string name="reset_bundled_data">Khôi phục dữ liệu đóng gói</string>
+    <string name="imported_lines">Đã nhập %1$d tuyến.</string>
+    <string name="restored_bundled">Đã khôi phục dữ liệu đóng gói.</string>
+    <string name="import_too_large">Tệp quá lớn — giới hạn là 20 MB.</string>
+    <string name="import_invalid">Tệp không phải dữ liệu tuyến hợp lệ.</string>
+    <string name="data_source_offline">Dữ liệu offline</string>
+    <string name="data_source_offline_dated">Dữ liệu offline · %1$s</string>
+    <string name="data_source_custom">Dữ liệu tùy chỉnh</string>
+    <string name="data_source_custom_dated">Dữ liệu tùy chỉnh · %1$s</string>
+    <string name="voice_alerts">Đọc cảnh báo bằng giọng nói</string>
+    <string name="voice_alerts_note">Đọc to cảnh báo điểm dừng bằng giọng của thiết bị.</string>
+    <string name="vibration">Độ rung</string>
+    <string name="tts_approaching">Sắp đến %1$s</string>
+    <string name="tts_arrived">Bạn đã đến %1$s</string>
+    <string name="language_section">Ngôn ngữ</string>
+    <string name="language_system">Hệ thống</string>
+    <string name="language_en">Tiếng Anh</string>
+    <string name="language_vi">Tiếng Việt</string>
+    <string name="route_map">Bản đồ tuyến</string>
 </resources>
