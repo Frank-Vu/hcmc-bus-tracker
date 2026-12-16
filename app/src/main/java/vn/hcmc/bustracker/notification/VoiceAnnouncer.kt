@@ -19,7 +19,8 @@ import javax.inject.Singleton
  * - Lazy: TextToSpeech is only initialized on the first speak() call, so a
  *   user who never enables voice alerts never pays for an engine binding.
  * - Locale-aware: speaks only when the app locale is actually installed
- *   (isLanguageAvailable >= LANG_AVAILABLE); otherwise silently skips — no
+ *   (setLanguage >= LANG_AVAILABLE, which also switches the engine's voice);
+ *   otherwise silently skips — no
  *   garbled English voice reading Vietnamese, and vice versa.
  * - Queues the latest phrase if speak() arrives while the engine is still
  *   initializing, and speaks it once OnInitListener succeeds.
@@ -82,7 +83,10 @@ class VoiceAnnouncer @Inject constructor(
         if (locales.isEmpty()) return
         val locale = locales[0]
         // Only speak when the language is really installed on the device.
-        if (engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
+        // setLanguage both validates the voice data and switches the engine
+        // to this locale; isLanguageAvailable alone would read with the
+        // system default voice.
+        if (engine.setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE) {
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "hcmc-bus-tracker")
         }
     }

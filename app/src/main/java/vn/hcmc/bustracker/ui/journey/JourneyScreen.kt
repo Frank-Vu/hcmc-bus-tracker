@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -53,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -244,18 +247,33 @@ private fun ColumnScope.JourneyContent(
 
     // Destination picker: read-only field opening a searchable bottom sheet —
     // lines like 180 have 94 stops, far too many for a plain dropdown. Index 0
-    // is the boarding stop, never a destination.
-    OutlinedTextField(
-        value = stops.getOrNull(uiState.destIndex)?.name ?: "",
-        onValueChange = {},
-        readOnly = true,
-        label = { Text(stringResource(R.string.destination_stop)) },
-        trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        enabled = controlsEnabled,
-        // readOnly fields swallow taps into focus; the clickable modifier makes
-        // every tap open the searchable picker reliably.
-        modifier = Modifier.fillMaxWidth().clickable(enabled = controlsEnabled) { destinationPickerOpen = true },
-    )
+    // is the boarding stop, never a destination. An enabled OutlinedTextField
+    // (even readOnly) consumes taps through BasicTextField's pointer input, so
+    // the field is disabled inside a clickable Box; the colors keep the
+    // enabled appearance so it still reads as a form field.
+    Box(
+        Modifier.fillMaxWidth().clickable(enabled = controlsEnabled, role = Role.Button) {
+            destinationPickerOpen = true
+        },
+    ) {
+        OutlinedTextField(
+            value = stops.getOrNull(uiState.destIndex)?.name ?: "",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(R.string.destination_stop)) },
+            trailingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            enabled = false,
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledContainerColor = Color.Transparent,
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                disabledBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     if (destinationPickerOpen) {
         DestinationPickerSheet(
             stops = stops,

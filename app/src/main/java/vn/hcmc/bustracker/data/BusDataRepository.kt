@@ -18,6 +18,7 @@ import vn.hcmc.bustracker.data.model.BusStop
 import vn.hcmc.bustracker.domain.BusDatasetValidator
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -133,9 +134,14 @@ class BusDataRepository @Inject constructor(
         parseDataset(context.assets.open(BUNDLED_FILE).bufferedReader().use { it.readText() })
     }.getOrNull()?.takeIf { BusDatasetValidator.validate(it.lines) }
 
-    /** Hard cap: refuse oversized documents without buffering them whole. */
+    /**
+     * Hard cap: refuse oversized documents without buffering them whole.
+     * Returns null ONLY for oversize; an unopenable URI throws [IOException]
+     * so importFromUri classifies it as IO, not TOO_LARGE.
+     */
     private fun readCapped(uri: Uri): ByteArray? {
-        val input = context.contentResolver.openInputStream(uri) ?: return null
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Cannot open stream for $uri")
         input.use { stream ->
             val out = ByteArrayOutputStream()
             val buffer = ByteArray(CHUNK)

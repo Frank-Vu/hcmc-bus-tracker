@@ -88,6 +88,10 @@ fun HomeScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
+                // The open Settings sheet covers the Scaffold snackbar (it
+                // renders in its own dialog window); close it first so the
+                // import result is actually visible.
+                settingsOpen = false
                 val result = viewModel.importData(uri)
                 val message = when {
                     result.isSuccess ->
@@ -383,6 +387,9 @@ private fun SettingsSheet(
                 OutlinedButton(onClick = {
                     scope.launch {
                         val result = viewModel.resetData()
+                        // Dismiss first: the sheet window would cover the
+                        // Scaffold snackbar and hide the result.
+                        onDismiss()
                         snackbarHostState.showSnackbar(
                             if (result.isSuccess) {
                                 context.getString(R.string.restored_bundled)
@@ -448,23 +455,35 @@ private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChec
 private fun LanguageRow() {
     val context = LocalContext.current
     val localeManager = context.getSystemService(LocaleManager::class.java) ?: return
-    val currentTags = localeManager.applicationLocales?.toLanguageTags() ?: ""
+    // State, not a plain val: switching between System and the language that
+    // already matches the system locale doesn't recreate the activity, so the
+    // chips must update their selection explicitly.
+    val currentTags = remember { mutableStateOf(localeManager.applicationLocales?.toLanguageTags() ?: "") }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.language_section), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                selected = currentTags.isEmpty(),
-                onClick = { setAppLanguage(context, "") },
+                selected = currentTags.value.isEmpty(),
+                onClick = {
+                    setAppLanguage(context, "")
+                    currentTags.value = ""
+                },
                 label = { Text(stringResource(R.string.language_system)) },
             )
             FilterChip(
-                selected = currentTags.startsWith("en"),
-                onClick = { setAppLanguage(context, "en") },
+                selected = currentTags.value.startsWith("en"),
+                onClick = {
+                    setAppLanguage(context, "en")
+                    currentTags.value = "en"
+                },
                 label = { Text(stringResource(R.string.language_en)) },
             )
             FilterChip(
-                selected = currentTags.startsWith("vi"),
-                onClick = { setAppLanguage(context, "vi") },
+                selected = currentTags.value.startsWith("vi"),
+                onClick = {
+                    setAppLanguage(context, "vi")
+                    currentTags.value = "vi"
+                },
                 label = { Text(stringResource(R.string.language_vi)) },
             )
         }

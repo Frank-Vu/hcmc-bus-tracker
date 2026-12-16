@@ -69,4 +69,18 @@ class RouteProjectionTest {
         val points = projectStops(east, 300f, 150f, 10f)
         assertTrue(points[1].x > points[0].x)
     }
+
+    @Test
+    fun `uniform scale preserves aspect ratio and centers the route`() {
+        // The diagonal sample is height-limited: the drawn span fills boxH
+        // exactly, the horizontal span shrinks to the uniform scale instead
+        // of being stretched to boxW, and the route is centered in the box.
+        val points = projectStops(stops, 300f, 150f, 10f)
+        val xs = points.map { it.x }
+        val ys = points.map { it.y }
+        assertEquals(130f, ys.max() - ys.min(), 0.01f)
+        assertTrue(xs.max() - xs.min() < 280f)
+        assertEquals(150f, (xs.min() + xs.max()) / 2f, 0.01f)
+        assertEquals(75f, (ys.min() + ys.max()) / 2f, 0.01f)
+    }
 }

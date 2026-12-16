@@ -40,7 +40,8 @@ class HapticAlert @Inject constructor(
         val vibrator = vibrator ?: return
         runCatching {
             if (!vibrator.hasVibrator()) return
-            vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            // -1 = play the waveform once; repeat index 0 would loop forever.
+            vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
         }
     }
 
