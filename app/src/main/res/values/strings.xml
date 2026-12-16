@@ -73,4 +73,50 @@
     <string name="direction_via">Via %1$s</string>
     <string name="direction_outbound">Outbound</string>
     <string name="direction_reverse">Reverse</string>
+
+    <!-- Favorites & recents -->
+    <string name="favorites_header">Favorites</string>
+    <string name="recents_header">Recent trips</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+
+    <!-- Destination picker -->
+    <string name="search_stops">Search stops</string>
+    <string name="clear_search">Clear search</string>
+    <string name="no_stops_match">No stops match “%1$s”.</string>
+
+    <!-- Wrong direction -->
+    <string name="wrong_direction_warning">You seem to be traveling in the wrong direction.</string>
+    <string name="switch_direction">Switch direction</string>
+    <string name="notif_wrong_direction_title">Wrong direction?</string>
+    <string name="notif_wrong_direction_body">You appear to be going opposite to line %1$s — check your direction.</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="bus_data_section">Bus data</string>
+    <string name="source_label">Source</string>
+    <string name="source_bundled">Bundled</string>
+    <string name="source_custom">Custom</string>
+    <string name="generated_label">Data date</string>
+    <string name="lines_count">%1$d lines</string>
+    <string name="import_bus_data">Import from file</string>
+    <string name="reset_bundled_data">Restore bundled data</string>
+    <string name="imported_lines">Imported %1$d lines.</string>
+    <string name="restored_bundled">Bundled data restored.</string>
+    <string name="import_too_large">File is too large — the limit is 20 MB.</string>
+    <string name="import_invalid">File is not valid bus data.</string>
+    <string name="data_source_offline">Offline data</string>
+    <string name="data_source_offline_dated">Offline data · %1$s</string>
+    <string name="data_source_custom">Custom data</string>
+    <string name="data_source_custom_dated">Custom data · %1$s</string>
+    <string name="voice_alerts">Voice alerts</string>
+    <string name="voice_alerts_note">Announce stop alerts aloud using the device voice.</string>
+    <string name="vibration">Vibration</string>
+    <string name="tts_approaching">Approaching %1$s</string>
+    <string name="tts_arrived">You have arrived at %1$s</string>
+    <string name="language_section">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_en">English</string>
+    <string name="language_vi">Tiếng Việt</string>
+    <string name="route_map">Route map</string>
 </resources>

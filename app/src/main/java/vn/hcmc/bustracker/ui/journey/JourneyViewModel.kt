@@ -18,6 +18,8 @@ import vn.hcmc.bustracker.data.UserPrefsRepository
 import vn.hcmc.bustracker.data.model.BusLine
 import vn.hcmc.bustracker.data.model.BusStop
 import vn.hcmc.bustracker.data.model.Direction
+import vn.hcmc.bustracker.data.model.SavedTrip
+import vn.hcmc.bustracker.data.model.opposite
 import vn.hcmc.bustracker.domain.mapDestinationIndex
 import vn.hcmc.bustracker.location.LocationProvider
 import vn.hcmc.bustracker.tracking.TrackingService
@@ -35,6 +37,8 @@ data class JourneyUiState(
     val tracking: TrackingState? = null,
     /** An active trip on a *different* line — shown as a warning before starting. */
     val otherTrip: TrackingState? = null,
+    /** True when the current (line, direction, destIndex) is a saved favorite. */
+    val isFavorite: Boolean = false,
 )
 
 @HiltViewModel
@@ -48,24 +52,31 @@ class JourneyViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val lineId: String = checkNotNull(savedStateHandle.get<String>("lineId"))
+    private val requestedReverse: Boolean = savedStateHandle.get<Boolean>("reverse") == true
+    private val requestedDestIndex: Int = savedStateHandle.get<Int>("destIndex") ?: -1
 
     private val _uiState = MutableStateFlow(JourneyUiState())
     val uiState: StateFlow<JourneyUiState> = _uiState.asStateFlow()
+
+    private var favorites: List<SavedTrip> = emptyList()
 
     init {
         viewModelScope.launch {
             val line = busDataRepository.getLines().getOrNull()?.firstOrNull { it.id == lineId }
             // Restore direction & destination when re-entering a line that is being tracked.
             val active = trackingStateHolder.state.value?.takeIf { it.lineId == lineId }
-            val direction = active?.direction ?: Direction.FORWARD
+            // Priority 1: an active trip on this line. Priority 2: the saved-trip
+            // query params (reverse + destIndex). Priority 3: sensible defaults.
+            val direction = active?.direction ?: if (requestedReverse) Direction.REVERSE else Direction.FORWARD
             val stops = line?.stopsIn(direction).orEmpty()
             // Index 0 is the boarding stop, never a valid destination on lines
             // with 2+ stops — clamp degenerate selections away.
-            val destIndex = (active?.destIndex ?: stops.lastIndex)
+            val destIndex = (active?.destIndex ?: if (requestedDestIndex >= 0) requestedDestIndex else stops.lastIndex)
                 .coerceIn(minDestIndex(stops), stops.lastIndex.coerceAtLeast(0))
             _uiState.update {
                 it.copy(loading = false, line = line, stops = stops, direction = direction, destIndex = destIndex)
             }
+            refreshFavorite()
         }
         viewModelScope.launch {
             trackingStateHolder.state.collect { state ->
@@ -82,6 +93,12 @@ class JourneyViewModel @Inject constructor(
                 _uiState.update { it.copy(threshold = threshold) }
             }
         }
+        viewModelScope.launch {
+            userPrefs.favorites.collect { list ->
+                favorites = list
+                refreshFavorite()
+            }
+        }
     }
 
     fun setDirection(direction: Direction) {
@@ -93,12 +110,14 @@ class JourneyViewModel @Inject constructor(
         // from the outbound list, so a lastIndex subtraction picks the wrong stop.
         val newDestIndex = mapDestinationIndex(oldStops, state.destIndex, newStops)
         _uiState.update { it.copy(direction = direction, stops = newStops, destIndex = newDestIndex) }
+        refreshFavorite()
     }
 
     fun setDestIndex(index: Int) {
         val state = _uiState.value
         if (state.stops.isEmpty()) return
         _uiState.update { it.copy(destIndex = index.coerceIn(minDestIndex(state.stops), state.stops.lastIndex)) }
+        refreshFavorite()
     }
 
     /** Index 0 is the boarding/start stop; destinations start at index 1. */
@@ -110,6 +129,18 @@ class JourneyViewModel @Inject constructor(
 
     fun hasLocationPermission(): Boolean = locationProvider.hasLocationPermission()
 
+    /** Toggle the current selection as a favorite (1-tap from the TopAppBar). */
+    fun toggleFavorite() {
+        val state = _uiState.value
+        val line = state.line ?: return
+        val destName = state.stops.getOrNull(state.destIndex)?.name ?: return
+        viewModelScope.launch {
+            userPrefs.toggleFavorite(
+                SavedTrip(line.id, line.name, state.direction, state.destIndex, destName, System.currentTimeMillis())
+            )
+        }
+    }
+
     fun startTracking() {
         val state = _uiState.value
         val line = state.line ?: return
@@ -118,6 +149,15 @@ class JourneyViewModel @Inject constructor(
         if (state.destIndex !in state.stops.indices) return
         if (state.destIndex < minDestIndex(state.stops)) return
         if (!locationProvider.hasLocationPermission()) return
+        // Remember the trip for the Home screen's one-tap shortcuts.
+        viewModelScope.launch {
+            userPrefs.recordRecent(
+                SavedTrip(
+                    line.id, line.name, state.direction, state.destIndex,
+                    state.stops[state.destIndex].name, System.currentTimeMillis(),
+                )
+            )
+        }
         // Explicitly end any previous trip (including one on another line) first.
         stopTracking()
         val intent = Intent(context, TrackingService::class.java).apply {
@@ -137,5 +177,29 @@ class JourneyViewModel @Inject constructor(
     /** Drop the arrived snapshot so the UI unlocks (Arrived card Dismiss). */
     fun clearArrived() {
         trackingStateHolder.update(null)
+    }
+
+    /**
+     * 1-tap wrong-direction recovery: remap the destination geometrically onto
+     * the opposite direction's stop list, flip direction, and restart tracking.
+     */
+    fun switchDirectionAndRestart() {
+        val state = _uiState.value
+        val line = state.line ?: return
+        if (state.stops.isEmpty()) return
+        val newDirection = state.direction.opposite()
+        val newStops = line.stopsIn(newDirection)
+        val newDestIndex = mapDestinationIndex(state.stops, state.destIndex, newStops)
+            .coerceIn(minDestIndex(newStops), newStops.lastIndex.coerceAtLeast(0))
+        _uiState.update { it.copy(direction = newDirection, stops = newStops, destIndex = newDestIndex) }
+        refreshFavorite()
+        startTracking()
+    }
+
+    private fun refreshFavorite() {
+        val state = _uiState.value
+        val favorite = state.line != null &&
+            favorites.any { it.matches(lineId, state.direction, state.destIndex) }
+        _uiState.update { it.copy(isFavorite = favorite) }
     }
 }

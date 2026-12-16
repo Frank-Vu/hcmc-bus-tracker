@@ -13,16 +13,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import vn.hcmc.bustracker.R
 import vn.hcmc.bustracker.data.BusDataRepository
+import vn.hcmc.bustracker.data.UserPrefsRepository
 import vn.hcmc.bustracker.data.model.BusLine
 import vn.hcmc.bustracker.data.model.Direction
+import vn.hcmc.bustracker.data.model.opposite
 import vn.hcmc.bustracker.domain.GpsPoint
 import vn.hcmc.bustracker.domain.TripProgress
+import vn.hcmc.bustracker.domain.WrongDirectionDetector
 import vn.hcmc.bustracker.location.LocationDisabledException
 import vn.hcmc.bustracker.location.LocationProvider
 import vn.hcmc.bustracker.notification.BusNotifier
+import vn.hcmc.bustracker.notification.HapticAlert
+import vn.hcmc.bustracker.notification.VoiceAnnouncer
 import javax.inject.Inject
 
 /**
@@ -51,6 +57,9 @@ class TrackingService : Service() {
     @Inject lateinit var busDataRepository: BusDataRepository
     @Inject lateinit var notifier: BusNotifier
     @Inject lateinit var stateHolder: TrackingStateHolder
+    @Inject lateinit var voiceAnnouncer: VoiceAnnouncer
+    @Inject lateinit var hapticAlert: HapticAlert
+    @Inject lateinit var userPrefs: UserPrefsRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var collectJob: Job? = null
@@ -121,6 +130,12 @@ class TrackingService : Service() {
             }
             val destName = stops[destIndex].name
             val progress = TripProgress(stops, destIndex)
+            // Wrong-direction analysis watches the OPPOSITE stop list — the list
+            // the rider physically passes when going the wrong way.
+            val wrongDetector = WrongDirectionDetector(line.stopsIn(direction.opposite()))
+            var wrongNotified = false
+            val voiceEnabled = userPrefs.voiceAlertsEnabled.first()
+            val vibrationEnabled = userPrefs.vibrationEnabled.first()
             var alertFired = false
             var finished = false
 
@@ -131,7 +146,18 @@ class TrackingService : Service() {
                 locationProvider.updates().collect { location ->
                     // Drop coarse/wild fixes before they can mislock the trip.
                     if (location.hasAccuracy() && location.accuracy > maxAccuracyM) return@collect
-                    val snapshot = progress.update(GpsPoint(location.latitude, location.longitude))
+                    val point = GpsPoint(location.latitude, location.longitude)
+                    val snapshot = progress.update(point)
+                    val wrong = if (!snapshot.arrived) {
+                        wrongDetector.update(point, snapshot.currentIndex)
+                    } else {
+                        false
+                    }
+                    // One-time localized warning when wrong direction is first detected.
+                    if (wrong && !wrongNotified) {
+                        wrongNotified = true
+                        notifier.wrongDirection(line.id, line.name)
+                    }
                     publish(
                         line, direction, destIndex, destName,
                         currentIndex = snapshot.currentIndex,
@@ -139,6 +165,7 @@ class TrackingService : Service() {
                         percent = snapshot.percent,
                         arrived = snapshot.arrived,
                         pastDestination = snapshot.pastDestination,
+                        wrongDirection = wrong,
                     )
                     // Only update the ongoing notification once the trip is locked
                     // onto the route and not yet arrived: a first off-route fix must
@@ -158,11 +185,17 @@ class TrackingService : Service() {
                     if (!alertFired && snapshot.currentIndex >= 0 && !snapshot.arrived && snapshot.remainingStops in 1..threshold) {
                         alertFired = true
                         notifier.alert(line.id, line.name, destName, snapshot.remainingStops)
+                        if (vibrationEnabled) hapticAlert.pulseAlert()
+                        if (voiceEnabled) voiceAnnouncer.speak(getString(R.string.tts_approaching, destName))
                     }
 
                     if (snapshot.arrived) {
                         finished = true
                         notifier.arrived(line.id, destName)
+                        if (vibrationEnabled) hapticAlert.pulseArrived()
+                        // VoiceAnnouncer is a singleton with an idle auto-shutdown,
+                        // so the stopSelf() below never cuts the arrival phrase short.
+                        if (voiceEnabled) voiceAnnouncer.speak(getString(R.string.tts_arrived, destName))
                         notifier.cancelProgress()
                         shutdown()
                         stopSelf()
@@ -207,6 +240,7 @@ class TrackingService : Service() {
         percent: Int,
         arrived: Boolean,
         pastDestination: Boolean = false,
+        wrongDirection: Boolean = false,
     ) {
         stateHolder.update(
             TrackingState(
@@ -220,6 +254,7 @@ class TrackingService : Service() {
                 percent = percent,
                 arrived = arrived,
                 pastDestination = pastDestination,
+                wrongDirection = wrongDirection,
             )
         )
     }
@@ -255,6 +290,9 @@ class TrackingService : Service() {
 
     override fun onDestroy() {
         shutdown()
+        // On arrival the singleton's idle timer lets the announcement finish;
+        // any other teardown (Stop / error) cuts TTS immediately.
+        if (stateHolder.state.value?.arrived != true) voiceAnnouncer.shutdown()
         scope.cancel()
         super.onDestroy()
     }
